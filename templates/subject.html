@@ -106,7 +106,7 @@
         
         .back-link:hover {
             background: var(--bg3);
-            border-color: var(--acc);
+            border-color: var(--t3);
             opacity: 1;
             transform: translateY(-2px);
         }
@@ -710,32 +710,6 @@
             border-color: #f87171;
             background: rgba(248, 113, 113, 0.12);
         }
-        .causal-event-item.cause-filter-active {
-            border-color: #60a5fa;
-            background: rgba(96, 165, 250, 0.2);
-            box-shadow: 0 0 0 2px #60a5fa;
-        }
-        .causal-event-item.effect-filter-active {
-            border-color: #f87171;
-            background: rgba(248, 113, 113, 0.2);
-            box-shadow: 0 0 0 2px #f87171;
-        }
-        .causal-matrix-cell.causal-cell-dimmed {
-            opacity: 0.35;
-            pointer-events: none;
-        }
-        .causal-matrix-wrapper.cause-column-active .causal-matrix-cell:not(.diagonal):not(.causal-cell-dimmed) {
-            background: rgba(96, 165, 250, 0.15);
-            box-shadow: inset 0 0 12px rgba(96, 165, 250, 0.25);
-            outline: 2px solid rgba(96, 165, 250, 0.6);
-            outline-offset: -1px;
-        }
-        .causal-matrix-wrapper.cause-column-active .causal-matrix-cell:not(.diagonal):not(.causal-cell-dimmed):hover {
-            background: rgba(248, 113, 113, 0.2);
-            box-shadow: inset 0 0 14px rgba(248, 113, 113, 0.4);
-            outline: 2px solid rgba(248, 113, 113, 0.8);
-        }
-        
         .causal-event-item.highlight-effect .ce-num { color: #f87171; }
         
         .causal-matrix-wrapper {
@@ -831,10 +805,23 @@
             user-select: none;
         }
         
-        .causal-matrix-cell:hover {
+        .causal-matrix-cell:hover,
+        .causal-matrix-cell.causal-cell-picking {
             outline: 2px solid var(--acc);
             outline-offset: -2px;
             z-index: 1;
+        }
+        /* The cell being rated keeps its outline and shows "?" while the picker is open. */
+        .causal-matrix-cell.causal-cell-picking { position: relative; color: transparent; }
+        .causal-matrix-cell.causal-cell-picking::after {
+            content: '?';
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--t0);
+            font-weight: 700;
         }
         
         .causal-matrix-cell.rating-0 { background: var(--bg2); color: var(--t3); }
@@ -849,27 +836,60 @@
         .causal-matrix-cell.diagonal { background: var(--bg1); cursor: default; }
         .causal-matrix-cell.diagonal:hover { outline: none; }
         
-        .causal-hover-top,
-        .causal-hover-left {
+        .causal-hover-card {
             position: fixed;
-            background: var(--bg1);
-            border-radius: 5px;
-            padding: 5px 9px;
-            font-size: 0.78em;
-            font-weight: 400;
-            color: var(--t0);
-            white-space: normal;
-            word-wrap: break-word;
-            max-width: 380px;
             z-index: 2050;
             pointer-events: none;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-            line-height: 1.4;
         }
-        
-        .causal-hover-top { border: 1px solid #60a5fa; }
-        .causal-hover-left { border: 1px solid #f87171; }
-        
+        /* Cause -> Effect card: matrix hover and rating picker */
+        .cpair-card {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            width: 380px;
+            max-width: 40vw;
+            text-align: left;
+        }
+        .cpair-box {
+            background: var(--bg1);
+            border: 2px solid;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+        }
+        .cpair-cause { border-color: #60a5fa; }
+        .cpair-effect { border-color: #f87171; }
+        .cpair-title {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 5px 12px;
+            font-weight: 700;
+            font-size: 0.95em;
+            color: var(--t0);
+        }
+        .cpair-cause .cpair-title { background: rgba(96, 165, 250, 0.3); }
+        .cpair-effect .cpair-title { background: rgba(248, 113, 113, 0.3); }
+        .cpair-title .cpair-num { font-weight: 600; opacity: 0.8; }
+        .cpair-text {
+            padding: 8px 12px;
+            font-size: 1.2em;
+            line-height: 1.45;
+            color: var(--t0);
+            max-height: 42vh;  /* both boxes and the arrow fit in the window */
+            overflow-y: auto;
+        }
+        .cpair-arrow {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--t3);
+            margin: 4px 0;
+        }
+        .cpair-shaft { width: 16px; height: 62px; background: currentColor; }
+        .cpair-on-arrow { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
         .crp-wrapper {
             position: fixed;
             display: flex;
@@ -878,50 +898,29 @@
             gap: 8px;
             z-index: 2100;
         }
-        .crp-question-overlay {
-            font-size: 0.88em;
-            line-height: 1.4;
-            color: var(--t1);
-            text-align: center;
-            pointer-events: none;
-            padding: 8px 12px;
-            border-radius: 6px;
-            background: rgba(0, 0, 0, 0.7);
-            max-width: 360px;
+        .crp-rate-box {
+            background: var(--bg1);
+            border: 1px solid var(--bdr);
+            border-radius: 8px;
+            padding: 6px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
         }
-        .crp-question-overlay .crp-cause { color: #60a5fa; font-weight: 600; }
-        .crp-question-overlay .crp-effect { color: #f87171; font-weight: 600; }
-        .crp-event-boxes {
-            display: flex;
-            gap: 8px;
-            justify-content: center;
-            flex-wrap: wrap;
-            pointer-events: none;
-        }
-        .crp-event-box {
-            padding: 8px 10px;
-            border-radius: 6px;
-            font-size: 0.82em;
-            line-height: 1.35;
-            max-width: 240px;
-            max-height: 90px;
-            overflow-y: auto;
-        }
-        .crp-event-box .crp-box-label { font-size: 0.75em; font-weight: 700; margin-bottom: 4px; opacity: 0.9; }
-        .crp-event-box.crp-cause-box { background: rgba(0, 0, 0, 0.7); border: 1px solid #60a5fa; color: #93c5fd; }
-        .crp-event-box.crp-effect-box { background: rgba(0, 0, 0, 0.7); border: 1px solid #f87171; color: #fca5a5; }
+        .crp-rate-box .causal-rating-picker { border: none; box-shadow: none; padding: 0; justify-content: center; }
         .causal-rating-picker {
             display: flex;
             gap: 4px;
             background: var(--bg1);
-            border: 1px solid var(--acc);
+            border: 1px solid var(--bdr);
             border-radius: 6px;
             padding: 4px;
             box-shadow: 0 4px 16px rgba(0,0,0,0.4);
         }
         .causal-rating-picker button {
-            width: 32px;
-            height: 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 68px;
+            padding: 4px 8px;
             border: none;
             border-radius: 4px;
             cursor: pointer;
@@ -929,12 +928,12 @@
             font-size: 0.95em;
             transition: transform 0.1s;
         }
-        .causal-rating-picker button:hover { transform: scale(1.15); }
+        .causal-rating-picker button:hover { transform: scale(1.08); }
+        .causal-rating-picker button small { font-size: 0.72em; font-weight: 600; }
         .causal-rating-picker .rp-1 { background: rgba(96, 165, 250, 0.35); color: #93c5fd; }
         .causal-rating-picker .rp-2 { background: rgba(251, 191, 36, 0.4); color: #fbbf24; }
         .causal-rating-picker .rp-3 { background: rgba(239, 68, 68, 0.45); color: #fca5a5; }
-        .causal-rating-picker .rp-0 { background: var(--bg3); color: var(--t2); }
-        .causal-rating-picker .rp-clear { background: var(--bg3); color: var(--t2); font-size: 0.75em; }
+        .causal-rating-picker .rp-clear { background: var(--bg3); color: var(--t2); min-width: 52px; }
         .causal-rating-picker button.crp-previous-selection {
             box-shadow: 0 0 10px 2px rgba(251, 191, 36, 0.8);
             outline: 2px solid #fbbf24;
@@ -2387,14 +2386,16 @@
         body.hosted .tutorial-toggle-icon,
         body.hosted .page-zoom-controls,
         body.hosted .causal-matrix-instructions,
-        body.hosted .story-panel-hint { display: none !important; }
+        body.hosted .story-panel-hint,
+        body.hosted .causal-matrix-footer,
+        body.hosted .story-events-footer { display: none !important; }
+        body.hosted .header { padding-right: 20px; }
         .hosted-actions { display: flex; align-items: center; gap: 12px; }
         .hosted-actions button.back-link { cursor: pointer; font-family: inherit; line-height: inherit; }
         .hosted-submit { background: var(--grn); color: #04210f; border: none; border-radius: 8px;
             padding: 8px 16px; font-weight: 700; cursor: pointer; font-size: 0.95em; }
         .hosted-submit:disabled { opacity: 0.5; cursor: wait; }
         .hosted-save-state { color: var(--t2); font-size: 0.88em; }
-        .hosted-save-state.unsaved { color: var(--ylw); }
         .hosted-save-state.error { color: var(--red); font-weight: 600; }
 </style>
     <script>
@@ -2464,12 +2465,12 @@
         <h1>Story: {{ hosted_story }} &nbsp;·&nbsp; {% if hosted_part == 'segment' %}Part 1 of 2: check the segmentation{% else %}Part 2 of 2: causal rating{% endif %}</h1>
         <div class="header-actions hosted-actions">
             <span id="hosted-save-state" class="hosted-save-state"></span>
+            {% include '_version.html' %}
             <button type="button" id="hosted-submit" class="hosted-submit" onclick="hostedSubmit()">Submit Part {{ 1 if hosted_part == 'segment' else 2 }}</button>
             <a href="/tasks" class="back-link">← My tasks</a>
             <button type="button" class="back-link" onclick="if(window.PageZoom)PageZoom.out()" title="Make the page smaller">-</button>
             <button type="button" class="back-link" onclick="if(window.PageZoom)PageZoom.in()" title="Make the page bigger">+</button>
             {% if require_auth %}<a href="/logout" class="back-link">Log out</a>{% endif %}
-            <span style="opacity:.6;font-size:.85em">{{ narraters_version }}</span>
         </div>
     </div>
     {% else %}
@@ -2749,7 +2750,7 @@
                                     </div>
                                     <div class="causal-events-inner">
                                         <svg class="causal-lines-svg" id="causal-lines-svg" preserveAspectRatio="none"></svg>
-                                        <div class="causal-events-list" id="causal-events-list" onclick="handleCausalEventListClick(event)">${eventsListHtml}</div>
+                                        <div class="causal-events-list" id="causal-events-list">${eventsListHtml}</div>
                                     </div>
                                 </div>
                                 <div class="causal-matrix-column">
@@ -2822,7 +2823,7 @@
                                 <div class="rated-scrollable">
                                     <div class="seg-flow" data-panel="story"></div>
                                 </div>
-                                <div style="flex-shrink: 0; margin-top: 15px;">
+                                <div class="story-events-footer" style="flex-shrink: 0; margin-top: 15px;">
                                     <button id="export-story-events" class="export-button" disabled data-export-path="${escapeHtml(String((data.default_export_paths && data.default_export_paths['story-events']) || ''))}" onclick="exportStoryEventsClick(this)">Export Edited File</button>
                                     <div id="save-story-events-status" class="save-status"></div>
                                 </div>
@@ -3136,10 +3137,6 @@
                     if (panel && !panel._causalLinesScrollBound) {
                         panel._causalLinesScrollBound = true;
                         panel.addEventListener('scroll', function() { updateCausalConnectionLines(); });
-                    }
-                    if (!window._causalClickOutsideBound) {
-                        window._causalClickOutsideBound = true;
-                        document.addEventListener('mousedown', _causalClickOutsideHandler);
                     }
                     setupCausalPanelResize();
                 }, 50);
@@ -4780,10 +4777,8 @@
         }
         
         function clearCausalHoverLabels() {
-            var top = document.getElementById('causal-hover-top-el');
-            var left = document.getElementById('causal-hover-left-el');
-            if (top) top.remove();
-            if (left) left.remove();
+            var card = document.getElementById('causal-hover-card-el');
+            if (card) card.remove();
         }
         
         // Single document-level "outside-click" handler reference for the rating
@@ -4807,6 +4802,7 @@
             }
             var wrapper = document.getElementById('causal-rating-picker-el');
             if (wrapper) wrapper.remove();
+            document.querySelectorAll('.causal-cell-picking').forEach(function(el) { el.classList.remove('causal-cell-picking'); });
             window._causalPickerCell = null;
         }
 
@@ -4854,10 +4850,6 @@
         function endCausalRatingSession() {
             window._causalRatingInProgress = false;
             window._causalCurrentCell = null;
-            if (window._causalListSelection) {
-                window._causalListSelection = null;
-                document.querySelectorAll('.causal-event-item').forEach(function(el) { el.classList.remove('effect-filter-active'); });
-            }
             if (window._openNestedAfterCoarse) {
                 var ctx = window._openNestedAfterCoarse;
                 window._openNestedAfterCoarse = null;
@@ -4906,25 +4898,6 @@
                 document.addEventListener('mousemove', onMove);
                 document.addEventListener('mouseup', onUp);
             });
-        }
-        
-        function _causalClickOutsideHandler(e) {
-            if (!window._causalCauseFilter && !window._causalListSelection) return;
-            if (window._causalRatingInProgress) return;
-            var picker = document.getElementById('causal-rating-picker-el');
-            var stepPicker = document.getElementById('causal-step-picker-el');
-            var nestedOverlay = document.getElementById('nested-submatrix-overlay');
-            if (picker && picker.contains(e.target)) return;
-            if (stepPicker && stepPicker.contains(e.target)) return;
-            if (nestedOverlay && nestedOverlay.contains(e.target)) return;
-            var eventsPanel = document.getElementById('causal-events-panel');
-            if (eventsPanel && eventsPanel.contains(e.target)) return;
-            var target = e.target;
-            while (target && target !== document.body) {
-                if (target.classList && target.classList.contains('causal-matrix-cell') && !target.classList.contains('causal-cell-dimmed')) return;
-                target = target.parentElement;
-            }
-            clearCausalEventListSelection();
         }
         
         function updateCausalConnectionLines() {
@@ -5007,11 +4980,14 @@
             };
             var curveW = 60;
             var ctrlX = 6;
+            // Starts at the cause box and ends at the effect box, where the arrowhead sits.
             var pathD = function(y1, y2) {
-                return 'M ' + curveW + ' ' + y1 + ' C ' + ctrlX + ' ' + y1 + ' ' + ctrlX + ' ' + y2 + ' ' + curveW + ' ' + y2;
+                return 'M ' + curveW + ' ' + y1 + ' C ' + ctrlX + ' ' + y1 + ' ' + ctrlX + ' ' + y2 + ' ' + (curveW - 1) + ' ' + y2;
             };
+            // Causal lines take the matrix cell colour of their rating (1 blue, 2 amber, 3 red).
+            var RATING_COLORS = { 1: '#60a5fa', 2: '#fbbf24', 3: '#ef4444' };
             var colorByMode = function(d) {
-                if (mode === 'causal') return '#60a5fa';
+                if (mode === 'causal') return RATING_COLORS[Math.min(d.rating || 1, 3)];
                 if (mode === 'referential') return '#ef4444';
                 if (mode === 'contextual') return '#f97316';
                 if (mode === 'semantic') return '#d946ef';
@@ -5019,11 +4995,11 @@
             };
             var widthByMode = function(d) {
                 var v = 0.7;
-                if (mode === 'causal') v = 0.6 + (d.rating || 0) * 0.35;
+                if (mode === 'causal') v = 0.9 + (d.rating || 0) * 0.3;
                 else if (mode === 'referential') v = 0.6 + (d.referential || 0) * 0.35;
                 else if (mode === 'contextual') v = 0.6 + (d.contextual || 0) * 0.35;
                 else if (mode === 'semantic') v = 0.6 + (d.semantic || 0) * 0.35;
-                return Math.min(v, 1.7);
+                return Math.min(v, 1.8);
             };
             var dashByType = function(ct) {
                 if (!ct) return 'none';
@@ -5035,18 +5011,20 @@
                 return '3,3';
             };
             var paths = [];
-            var listSelection = window._causalListSelection;
+            // One arrowhead marker per colour; fixed size, whatever the line width.
+            var markerIds = {};
+            // The curve reaches the effect box steeply, so tilt the head down (effect
+            // below the cause) or up (effect above) instead of pointing straight right.
+            var arrowTo = function(color, down) {
+                var id = 'cl-arrow-' + color.replace('#', '') + (down ? '-down' : '-up');
+                markerIds[id] = { color: color, angle: down ? 40 : -40 };
+                return ' marker-end="url(#' + id + ')"';
+            };
             if (currentCell) {
                 var c = getEventCenter(currentCell.cause);
                 var e = getEventCenter(currentCell.effect);
                 if (c && e) {
-                    paths.push('<path d="' + pathD(c.y, e.y) + '" fill="none" stroke="#94a3b8" stroke-width="0.7" stroke-dasharray="4,4" stroke-linecap="round" stroke-linejoin="round"/>');
-                }
-            } else if (listSelection && listSelection.cause && listSelection.effect) {
-                var c = getEventCenter(listSelection.cause);
-                var e = getEventCenter(listSelection.effect);
-                if (c && e) {
-                    paths.push('<path d="' + pathD(c.y, e.y) + '" fill="none" stroke="#94a3b8" stroke-width="0.7" stroke-dasharray="4,4" stroke-linecap="round" stroke-linejoin="round"/>');
+                    paths.push('<path d="' + pathD(c.y, e.y) + '" fill="none" stroke="#94a3b8" stroke-width="0.7" stroke-dasharray="4,4" stroke-linecap="round" stroke-linejoin="round"' + arrowTo('#94a3b8', e.y > c.y) + '/>');
                 }
             }
             pairs.forEach(function(p) {
@@ -5059,204 +5037,19 @@
                 var width = widthByMode(p.data);
                 var dash = dashByType(p.data.causal_type);
                 var strokeDash = dash === 'none' ? '' : ' stroke-dasharray="' + dash + '"';
-                paths.push('<path d="' + pathD(c.y, e.y) + '" fill="none" stroke="' + color + '" stroke-width="' + width + '"' + strokeDash + ' stroke-linecap="round" stroke-linejoin="round"/>');
+                paths.push('<path d="' + pathD(c.y, e.y) + '" fill="none" stroke="' + color + '" stroke-width="' + width + '"' + strokeDash + ' stroke-linecap="round" stroke-linejoin="round"' + arrowTo(color, e.y > c.y) + '/>');
+            });
+            var defs = Object.keys(markerIds).map(function(id) {
+                return '<marker id="' + id + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="21" markerHeight="21" markerUnits="userSpaceOnUse" orient="' + markerIds[id].angle + '"><path d="M0 0L10 5L0 10z" fill="' + markerIds[id].color + '"/></marker>';
             });
             var listHeight = listEl.scrollHeight;
             svg.setAttribute('viewBox', '0 0 ' + curveW + ' ' + Math.max(listHeight, 100));
             svg.setAttribute('height', listHeight);
-            svg.innerHTML = paths.join('');
+            svg.innerHTML = '<defs>' + defs.join('') + '</defs>' + paths.join('');
         }
         
-        function handleCausalEventListClick(event) {
-            var target = event.target;
-            while (target && target.id !== 'causal-events-list') {
-                if (target.classList && target.classList.contains('causal-event-item')) {
-                    var id = target.id;
-                    if (id && id.indexOf('ce-item-') === 0) {
-                        var evId = id.replace('ce-item-', '');
-                        handleCausalEventBoxClick(evId);
-                    }
-                    return;
-                }
-                target = target.parentElement;
-            }
-        }
-        
-        function handleCausalEventBoxClick(evId) {
-            if (window._causalRatingInProgress) return;
-            var causeFilter = window._causalCauseFilter;
-            var listSel = window._causalListSelection;
-            if (!causeFilter) {
-                window._causalCauseFilter = evId;
-                window._causalListSelection = null;
-                window._causalRatedEffectsInColumn = new Set();
-                var cells = document.querySelectorAll('.causal-matrix-cell:not(.diagonal)[data-cause="' + evId + '"]');
-                cells.forEach(function(c) {
-                    var rating = parseInt(c.getAttribute('data-rating')) || 0;
-                    if (rating > 0) window._causalRatedEffectsInColumn.add(c.getAttribute('data-effect'));
-                });
-            } else if (causeFilter === evId) {
-                window._causalCauseFilter = null;
-                window._causalListSelection = null;
-                clearCausalEventListSelection();
-                return;
-            } else {
-                window._causalListSelection = { cause: causeFilter, effect: evId };
-                if (window._causalRatedEffectsInColumn) window._causalRatedEffectsInColumn.add(evId);
-                document.querySelectorAll('.causal-event-item').forEach(function(el) {
-                    el.classList.remove('effect-filter-active');
-                    if (el.id === 'ce-item-' + evId) el.classList.add('effect-filter-active');
-                });
-                applyCausalEventListSelection();
-                updateCausalConnectionLines();
-                if (nestedRatingActive) {
-                    var coarseCell = findCoarseCellForPair(causeFilter, evId);
-                    if (coarseCell) {
-                        var cc = parseInt(coarseCell.getAttribute('data-coarse-cause'));
-                        var cr = parseInt(coarseCell.getAttribute('data-coarse-effect'));
-                        handleCoarseNestedMatrixClick(null, cc, cr);
-                    }
-                    window._causalListSelection = null;
-                    window._causalCauseFilter = null;
-                    clearCausalEventListSelection();
-                    return;
-                }
-                var cell = findCausalCellForPair(causeFilter, evId);
-                if (cell) {
-                    window._causalRatingInProgress = true;
-                    window._causalCurrentCell = { cause: causeFilter, effect: evId };
-                    showCausalRatingPickerNextToEffect(evId, causeFilter, cell);
-                }
-                return;
-            }
-            applyCausalEventListSelection();
-        }
-        
-        function clearCausalEventListSelection() {
-            document.querySelectorAll('.causal-event-item').forEach(function(el) {
-                el.classList.remove('cause-filter-active', 'effect-filter-active');
-            });
-            document.querySelectorAll('.causal-matrix-cell').forEach(function(cell) {
-                cell.classList.remove('causal-cell-dimmed');
-            });
-            var wrapper = document.querySelector('.causal-matrix-wrapper');
-            if (wrapper) {
-                wrapper.classList.remove('cause-column-active');
-                wrapper.removeAttribute('data-cause-filter');
-            }
-            window._causalCauseFilter = null;
-            window._causalListSelection = null;
-            window._causalRatedEffectsInColumn = null;
-            updateCausalConnectionLines();
-        }
-        
-        function applyCausalEventListSelection() {
-            var causeFilter = window._causalCauseFilter;
-            var ratedEffects = window._causalRatedEffectsInColumn || new Set();
-            document.querySelectorAll('.causal-event-item').forEach(function(el) {
-                el.classList.remove('cause-filter-active', 'effect-filter-active');
-                var id = el.id;
-                if (id && id.indexOf('ce-item-') === 0) {
-                    var evId = id.replace('ce-item-', '');
-                    if (evId === causeFilter) el.classList.add('cause-filter-active');
-                    else if (ratedEffects.has(evId)) el.classList.add('effect-filter-active');
-                }
-            });
-            document.querySelectorAll('.causal-matrix-wrapper .causal-matrix-cell:not(.diagonal)').forEach(function(cell) {
-                var cause = cell.getAttribute('data-cause');
-                if (cause) {
-                    if (causeFilter && cause !== causeFilter) {
-                        cell.classList.add('causal-cell-dimmed');
-                    } else {
-                        cell.classList.remove('causal-cell-dimmed');
-                    }
-                }
-            });
-            var wrapper = document.querySelector('.causal-matrix-wrapper');
-            if (wrapper) {
-                if (causeFilter) {
-                    wrapper.classList.add('cause-column-active');
-                    wrapper.setAttribute('data-cause-filter', causeFilter);
-                } else {
-                    wrapper.classList.remove('cause-column-active');
-                    wrapper.removeAttribute('data-cause-filter');
-                }
-            }
-            var gran = window._eventGranularities;
-            document.querySelectorAll('.causal-matrix-wrapper .nested-coarse-view .causal-matrix-cell').forEach(function(cell) {
-                var cc = cell.getAttribute('data-coarse-cause');
-                if (cc != null && gran && gran.coarse) {
-                    var coarseCauseEv = gran.coarse[parseInt(cc)].event;
-                    if (causeFilter && String(coarseCauseEv) !== String(causeFilter)) {
-                        cell.classList.add('causal-cell-dimmed');
-                    } else {
-                        cell.classList.remove('causal-cell-dimmed');
-                    }
-                }
-            });
-            updateCausalConnectionLines();
-        }
-        
-        function findCausalCellForPair(causeEv, effectEv) {
-            return document.querySelector('.causal-matrix-cell:not(.diagonal)[data-cause="' + causeEv + '"][data-effect="' + effectEv + '"]');
-        }
-        
-        function findCoarseCellForPair(causeEvId, effectEvId) {
-            var gran = window._eventGranularities;
-            if (!gran || !gran.coarse) return null;
-            var coarse = gran.coarse;
-            var cIdx = coarse.findIndex(function(e) { return String(e.event) === String(causeEvId); });
-            var rIdx = coarse.findIndex(function(e) { return String(e.event) === String(effectEvId); });
-            if (cIdx < 0 || rIdx < 0) return null;
-            return document.querySelector('.causal-matrix-cell[data-coarse-cause="' + cIdx + '"][data-coarse-effect="' + rIdx + '"]');
-        }
-        
-        function showCausalRatingPickerNextToEffect(effectEvId, causeEvId, cell) {
-            clearCausalRatingPicker();
-            window._causalPickerCell = cell;
-            var effectEl = document.getElementById('ce-item-' + effectEvId);
-            if (!effectEl) { window._causalRatingInProgress = false; return; }
-            var storyEvents = window._causalStoryEvents || [];
-            var causeData = storyEvents.find(function(e) { return String(e.event) === String(causeEvId); });
-            var effectData = storyEvents.find(function(e) { return String(e.event) === String(effectEvId); });
-            var causeText = causeData ? causeData.text : '';
-            var effectText = effectData ? effectData.text : '';
-            var eventBoxes = '<div class="crp-event-boxes"><div class="crp-event-box crp-cause-box"><div class="crp-box-label">Cause (Event ' + escapeHtml(causeEvId) + ')</div>' + escapeHtml(causeText) + '</div><div class="crp-event-box crp-effect-box"><div class="crp-box-label">Effect (Event ' + escapeHtml(effectEvId) + ')</div>' + escapeHtml(effectText) + '</div></div>';
-            var q = 'How strongly do you think <span class="crp-cause">Event ' + escapeHtml(causeEvId) + '</span> led to <span class="crp-effect">Event ' + escapeHtml(effectEvId) + '</span>?';
-            var rect = effectEl.getBoundingClientRect();
-            var prevRating = parseInt(cell.getAttribute('data-rating')) || 0;
-            var btn0cls = 'rp-0' + (prevRating === 0 ? ' crp-previous-selection' : '');
-            var btn1cls = 'rp-1' + (prevRating === 1 ? ' crp-previous-selection' : '');
-            var btn2cls = 'rp-2' + (prevRating === 2 ? ' crp-previous-selection' : '');
-            var btn3cls = 'rp-3' + (prevRating === 3 ? ' crp-previous-selection' : '');
-            var wrapper = document.createElement('div');
-            wrapper.className = 'crp-wrapper crp-next-to-effect';
-            wrapper.id = 'causal-rating-picker-el';
-            wrapper.innerHTML = eventBoxes + '<div class="crp-question-overlay">' + q + '</div><div class="causal-rating-picker"><button class="' + btn0cls + '" data-rating="0">0</button><button class="' + btn1cls + '" data-rating="1">1</button><button class="' + btn2cls + '" data-rating="2">2</button><button class="' + btn3cls + '" data-rating="3">3</button><button class="rp-clear" data-rating="-1">&times;</button></div>';
-            wrapper.style.left = (rect.right + 8) + 'px';
-            wrapper.style.top = (rect.top + rect.height / 2) + 'px';
-            wrapper.style.transform = 'translateY(-50%)';
-            document.body.appendChild(wrapper);
-            _bindCausalRatingPickerButtons(wrapper, cell);
-            _causalRatingPickerOutsideHandler = function(e) {
-                if (!_causalPickerClickInside(wrapper, e) && e.target !== effectEl && !effectEl.contains(e.target)) {
-                    clearCausalRatingPicker();
-                    endCausalRatingSession();
-                }
-            };
-            var thisHandler = _causalRatingPickerOutsideHandler;
-            setTimeout(function() {
-                // Only attach if no newer picker has replaced us in the meantime.
-                if (_causalRatingPickerOutsideHandler === thisHandler) {
-                    document.addEventListener('mousedown', thisHandler, true);
-                }
-            }, 10);
-        }
-
         function handleCausalCellClick(cell) {
             if (cell.classList.contains('diagonal')) return;
-            var causeFilter = window._causalCauseFilter;
-            if (causeFilter && cell.getAttribute('data-cause') !== causeFilter) return;
             window._causalRatingInProgress = true;
             window._causalCurrentCell = { cause: cell.getAttribute('data-cause'), effect: cell.getAttribute('data-effect') };
             updateCausalConnectionLines();
@@ -5275,11 +5068,7 @@
             return cell.getBoundingClientRect();
         }
         
-        function getCausalStepPickerScreenPosition(cell, listAnchorEl) {
-            if (listAnchorEl) {
-                var ar = listAnchorEl.getBoundingClientRect();
-                return { left: ar.right + 8, top: ar.top + ar.height / 2, transform: 'translateY(-50%)' };
-            }
+        function getCausalStepPickerScreenPosition(cell) {
             var r = getBoundingRectForCausalPickerCell(cell);
             var w = r.width || 0;
             var h = r.height || 0;
@@ -5292,6 +5081,12 @@
         
         function showCausalRatingPicker(cell) {
             clearCausalRatingPicker();
+            clearCausalHoverLabels();  // the picker shows the same cause/effect card
+            // Coarse picks rate a stand-in cell, so mark the matrix cell the user clicked.
+            var pickedCell = cell.classList.contains('cr-coarse-pseudo')
+                ? document.querySelector('.causal-matrix-wrapper .causal-matrix-cell[data-coarse-cause="' + cell.getAttribute('data-coarse-cause-idx') + '"][data-coarse-effect="' + cell.getAttribute('data-coarse-effect-idx') + '"]')
+                : cell;
+            if (pickedCell) pickedCell.classList.add('causal-cell-picking');
             window._causalPickerCell = cell;
             var causeEv = cell.getAttribute('data-cause') || '';
             var effectEv = cell.getAttribute('data-effect') || '';
@@ -5301,26 +5096,24 @@
             var causeText = causeData ? causeData.text : '';
             var effectText = effectData ? effectData.text : '';
             var isCoarsePick = cell.classList && cell.classList.contains('cr-coarse-pseudo');
-            var crClab = isCoarsePick ? 'Coarse cause (C' + escapeHtml(causeEv) + ')' : 'Cause (Event ' + escapeHtml(causeEv) + ')';
-            var crElab = isCoarsePick ? 'Coarse effect (C' + escapeHtml(effectEv) + ')' : 'Effect (Event ' + escapeHtml(effectEv) + ')';
-            var eventBoxes = '<div class="crp-event-boxes"><div class="crp-event-box crp-cause-box"><div class="crp-box-label">' + crClab + '</div>' + escapeHtml(causeText) + '</div><div class="crp-event-box crp-effect-box"><div class="crp-box-label">' + crElab + '</div>' + escapeHtml(effectText) + '</div></div>';
-            var q = isCoarsePick
-                ? 'How strongly do you think <span class="crp-cause">Coarse C' + escapeHtml(causeEv) + '</span> led to <span class="crp-effect">Coarse C' + escapeHtml(effectEv) + '</span>?'
-                : 'How strongly do you think <span class="crp-cause">Event ' + escapeHtml(causeEv) + '</span> led to <span class="crp-effect">Event ' + escapeHtml(effectEv) + '</span>?';
+            var numPrefix = isCoarsePick ? 'Coarse C' : 'Event ';
             var rect = getBoundingRectForCausalPickerCell(cell);
+            // Unrated cells are stored as 0, so only an existing 1-3 rating is marked.
             var prevRating = parseInt(cell.getAttribute('data-rating')) || 0;
-            var btn0cls = 'rp-0' + (prevRating === 0 ? ' crp-previous-selection' : '');
             var btn1cls = 'rp-1' + (prevRating === 1 ? ' crp-previous-selection' : '');
             var btn2cls = 'rp-2' + (prevRating === 2 ? ' crp-previous-selection' : '');
             var btn3cls = 'rp-3' + (prevRating === 3 ? ' crp-previous-selection' : '');
             var wrapper = document.createElement('div');
             wrapper.className = 'crp-wrapper';
             wrapper.id = 'causal-rating-picker-el';
-            wrapper.innerHTML = eventBoxes + '<div class="crp-question-overlay">' + q + '</div><div class="causal-rating-picker"><button class="' + btn0cls + '" data-rating="0">0</button><button class="' + btn1cls + '" data-rating="1">1</button><button class="' + btn2cls + '" data-rating="2">2</button><button class="' + btn3cls + '" data-rating="3">3</button><button class="rp-clear" data-rating="-1">&times;</button></div>';
-            wrapper.style.left = (rect.left + rect.width / 2) + 'px';
-            wrapper.style.top = (rect.top + rect.height / 2) + 'px';
-            wrapper.style.transform = 'translate(-50%, -50%)';
+            var rateBox = '<div class="crp-rate-box"><div class="causal-rating-picker">' +
+                '<button class="' + btn1cls + '" data-rating="1">1<small>weak</small></button>' +
+                '<button class="' + btn2cls + '" data-rating="2">2<small>moderate</small></button>' +
+                '<button class="' + btn3cls + '" data-rating="3">3<small>strong</small></button>' +
+                '<button class="rp-clear" data-rating="-1" title="Remove rating">&times;<small>clear</small></button></div></div>';
+            wrapper.innerHTML = causalPairCardHtml(numPrefix + causeEv, causeText, numPrefix + effectEv, effectText, rateBox);
             document.body.appendChild(wrapper);
+            placeNextToCell(rect, wrapper);
             _bindCausalRatingPickerButtons(wrapper, cell);
             _causalRatingPickerOutsideHandler = function(e) {
                 if (!_causalPickerClickInside(wrapper, e) && e.target !== cell) {
@@ -5450,10 +5243,6 @@
                 }
                 updateCellDisplay(cell);
                 enableExportCausalMatrix();
-                if (window._causalCauseFilter && window._causalRatedEffectsInColumn) {
-                    window._causalRatedEffectsInColumn.add(cell.getAttribute('data-effect'));
-                    applyCausalEventListSelection();
-                }
                 endCausalRatingSession();
                 return;
             }
@@ -5495,7 +5284,6 @@
             if (isCoarsePseudo) {
                 if (shouldOpenPopup) {
                     window._causalPopupPrevRating = prevRating;
-                    window._causalPopupAnchorEl = null;
                     openCausalPopup(cell, prevRating > 0);
                 } else {
                     finalizeCoarseNestedRatingFromPseudo(cell);
@@ -5504,13 +5292,8 @@
             }
             if (shouldOpenPopup) {
                 window._causalPopupPrevRating = prevRating;
-                window._causalPopupAnchorEl = (window._causalListSelection && window._causalListSelection.effect) ? document.getElementById('ce-item-' + cell.getAttribute('data-effect')) : null;
                 openCausalPopup(cell, prevRating > 0);
             } else {
-                if (rating > 0 && window._causalCauseFilter && window._causalRatedEffectsInColumn) {
-                    window._causalRatedEffectsInColumn.add(cell.getAttribute('data-effect'));
-                    applyCausalEventListSelection();
-                }
                 endCausalRatingSession();
             }
         }
@@ -5681,8 +5464,7 @@
             var clab = isCoarseStep ? 'Coarse cause (C' + escapeHtml(causeEv) + ')' : 'Cause (Event ' + escapeHtml(causeEv) + ')';
             var elab = isCoarseStep ? 'Coarse effect (C' + escapeHtml(effectEv) + ')' : 'Effect (Event ' + escapeHtml(effectEv) + ')';
             var eventBoxes = '<div class="csp-event-boxes"><div class="csp-event-box csp-cause-box"><div class="csp-box-label">' + clab + '</div>' + escapeHtml(causeText) + '</div><div class="csp-event-box csp-effect-box"><div class="csp-box-label">' + elab + '</div>' + escapeHtml(effectText) + '</div></div>';
-            var listAnchor = window._causalPopupAnchorEl;
-            var pos = getCausalStepPickerScreenPosition(cell, listAnchor);
+            var pos = getCausalStepPickerScreenPosition(cell);
             var optionsHtml = '';
             if (step.type === 'textarea') {
                 var prevVal = String(step.value || '').trim();
@@ -5853,10 +5635,6 @@
             window._causalPopupPrevRating = undefined;
             if (!cell.classList.contains('cr-coarse-pseudo')) updateCellDisplay(cell);
             enableExportCausalMatrix();
-            if (window._causalCauseFilter && window._causalRatedEffectsInColumn && !cell.classList.contains('cr-coarse-pseudo')) {
-                window._causalRatedEffectsInColumn.add(cell.getAttribute('data-effect'));
-                applyCausalEventListSelection();
-            }
             if (cell.classList.contains('cr-coarse-pseudo')) {
                 clearCausalStepPicker();
                 var overlayC = document.getElementById('causal-popup-overlay');
@@ -5866,7 +5644,6 @@
                 window._causalPopupStepIndex = 0;
                 window._causalPopupValues = null;
                 window._causalPopupIsEdit = false;
-                window._causalPopupAnchorEl = null;
                 finalizeCoarseNestedRatingFromPseudo(cell);
                 return;
             }
@@ -5885,7 +5662,6 @@
                 window._causalPopupStepIndex = 0;
                 window._causalPopupValues = null;
                 window._causalPopupIsEdit = false;
-                window._causalPopupAnchorEl = null;
                 if (cellRev.parentNode) cellRev.remove();
                 endCausalRatingSession();
                 return;
@@ -5903,7 +5679,6 @@
             window._causalPopupStepIndex = 0;
             window._causalPopupValues = null;
             window._causalPopupIsEdit = false;
-            window._causalPopupAnchorEl = null;
             endCausalRatingSession();
         }
         
@@ -5934,49 +5709,53 @@
             closeCausalPopup();
         }
         
-        function placeCausalHoverLabels(cellRect, causeLabel, effectLabel) {
+        function causalPairCardHtml(causeNum, causeText, effectNum, effectText, onArrowHtml) {
             // AI-generated.
-            // Cause label above the hovered cell (below it near the window top), effect
-            // label beside the cell. The effect label then takes the first candidate
-            // position that stays in the window and does not overlap the cause label.
+            // Cause box, a long fat arrow down, then the effect box. Shared by the matrix
+            // hover card and the rating picker so both read the same way. The picker
+            // passes its rating box as onArrowHtml: it sits on the arrow, so the rater
+            // rates the link itself.
+            // The arrow has the same length with or without the rating box, so the card
+            // does not move when the picker replaces the hover card.
+            var arrow = '<div class="cpair-arrow"><div class="cpair-shaft"></div>' +
+                '<svg width="40" height="18" viewBox="0 0 40 18"><path d="M0 0h40L20 18z" fill="currentColor"/></svg>' +
+                (onArrowHtml ? '<div class="cpair-on-arrow">' + onArrowHtml + '</div>' : '') + '</div>';
+            return '<div class="cpair-card">' +
+                '<div class="cpair-box cpair-cause"><div class="cpair-title"><span>Cause</span><span class="cpair-num">' + escapeHtml(causeNum) + '</span></div><div class="cpair-text">' + escapeHtml(causeText) + '</div></div>' +
+                arrow +
+                '<div class="cpair-box cpair-effect"><div class="cpair-title"><span>Effect</span><span class="cpair-num">' + escapeHtml(effectNum) + '</span></div><div class="cpair-text">' + escapeHtml(effectText) + '</div></div>' +
+                '</div>';
+        }
+
+        function placeNextToCell(cellRect, el) {
+            // AI-generated.
+            // Right of the cell, or left of it when it does not fit; vertically centred
+            // on the cell and kept inside the window.
             // The page is scaled with CSS zoom (base zoom and the -/+ buttons): rects are in
             // screen px, but style.left/top get multiplied by the zoom, so measure the zoom
             // once and divide every position we write by it.
-            causeLabel.style.left = '100px';
-            causeLabel.style.top = '0px';
-            var zoom = causeLabel.getBoundingClientRect().left / 100 || 1;
-            var pad = 4, W = window.innerWidth, H = window.innerHeight;
-            var c = causeLabel.getBoundingClientRect(), e = effectLabel.getBoundingClientRect();
-            function clamp(v, lo, hi) { return Math.max(lo, Math.min(v, hi)); }
-            var cLeft = clamp(cellRect.left, pad, W - pad - c.width);
-            var cTop = cellRect.top - pad - c.height;
-            var causeAbove = cTop >= pad;
-            if (!causeAbove) cTop = cellRect.bottom + pad;
-            causeLabel.style.left = (cLeft / zoom) + 'px';
-            causeLabel.style.top = (cTop / zoom) + 'px';
+            el.style.left = '100px';
+            el.style.top = '0px';
+            var zoom = el.getBoundingClientRect().left / 100 || 1;
+            var gap = 12, pad = 4, W = window.innerWidth, H = window.innerHeight;
+            var r = el.getBoundingClientRect();
+            var left = cellRect.right + gap;
+            if (left + r.width > W - pad) left = Math.max(pad, cellRect.left - gap - r.width);
+            var top = cellRect.top + cellRect.height / 2 - r.height / 2;
+            top = Math.max(pad, Math.min(top, H - pad - r.height));
+            el.style.left = (left / zoom) + 'px';
+            el.style.top = (top / zoom) + 'px';
+        }
 
-            var eLeft = cellRect.left - pad - e.width;
-            if (eLeft < pad) eLeft = cellRect.right + pad;
-            eLeft = clamp(eLeft, pad, W - pad - e.width);
-            var eTopCentered = clamp(cellRect.top + cellRect.height / 2 - e.height / 2, pad, H - pad - e.height);
-            var belowCause = cTop + c.height + pad, aboveCause = cTop - pad - e.height;
-            var candidates = [
-                [eLeft, eTopCentered],
-                [eLeft, causeAbove ? belowCause : aboveCause],
-                [eLeft, causeAbove ? aboveCause : belowCause],
-                [cLeft - pad - e.width, eTopCentered],
-                [cLeft + c.width + pad, eTopCentered],
-            ];
-            var chosen = candidates[0];
-            for (var i = 0; i < candidates.length; i++) {
-                var x = candidates[i][0], y = candidates[i][1];
-                var inWindow = x >= pad && y >= pad && x + e.width <= W - pad && y + e.height <= H - pad;
-                var overlaps = x < cLeft + c.width + pad && x + e.width + pad > cLeft &&
-                               y < cTop + c.height + pad && y + e.height + pad > cTop;
-                if (inWindow && !overlaps) { chosen = candidates[i]; break; }
-            }
-            effectLabel.style.left = (chosen[0] / zoom) + 'px';
-            effectLabel.style.top = (chosen[1] / zoom) + 'px';
+        function showCausalHoverCard(cellRect, causeNum, causeText, effectNum, effectText) {
+            // AI-generated.
+            clearCausalHoverLabels();
+            var card = document.createElement('div');
+            card.className = 'causal-hover-card';
+            card.id = 'causal-hover-card-el';
+            card.innerHTML = causalPairCardHtml(causeNum, causeText, effectNum, effectText);
+            document.body.appendChild(card);
+            placeNextToCell(cellRect, card);
         }
 
         function causalCellEnter(event, colIdx, rowIdx) {
@@ -5992,19 +5771,7 @@
             
             clearCausalHoverLabels();
             
-            var topLabel = document.createElement('div');
-            topLabel.className = 'causal-hover-top';
-            topLabel.id = 'causal-hover-top-el';
-            topLabel.textContent = 'Cause ' + causeEv + ': ' + causeText;
-            document.body.appendChild(topLabel);
-            
-            var leftLabel = document.createElement('div');
-            leftLabel.className = 'causal-hover-left';
-            leftLabel.id = 'causal-hover-left-el';
-            leftLabel.textContent = 'Effect ' + effectEv + ': ' + effectText;
-            document.body.appendChild(leftLabel);
-            
-            placeCausalHoverLabels(rect, topLabel, leftLabel);
+            showCausalHoverCard(rect, 'Event ' + causeEv, causeText, 'Event ' + effectEv, effectText);
             
             document.querySelectorAll('.causal-event-item').forEach(function(el) {
                 el.classList.remove('highlight-cause', 'highlight-effect');
@@ -6587,19 +6354,7 @@
             var cell = event.currentTarget;
             var rect = cell.getBoundingClientRect();
             
-            var topLabel = document.createElement('div');
-            topLabel.className = 'causal-hover-top';
-            topLabel.id = 'causal-hover-top-el';
-            topLabel.textContent = 'Cause C' + causeEv + ': ' + causeText;
-            document.body.appendChild(topLabel);
-            
-            var leftLabel = document.createElement('div');
-            leftLabel.className = 'causal-hover-left';
-            leftLabel.id = 'causal-hover-left-el';
-            leftLabel.textContent = 'Effect C' + effectEv + ': ' + effectText;
-            document.body.appendChild(leftLabel);
-            
-            placeCausalHoverLabels(rect, topLabel, leftLabel);
+            showCausalHoverCard(rect, 'Coarse C' + causeEv, causeText, 'Coarse C' + effectEv, effectText);
             
             document.querySelectorAll('.causal-event-item').forEach(function(el) {
                 el.classList.remove('highlight-cause', 'highlight-effect');
@@ -6717,19 +6472,7 @@
             var cell = event.currentTarget;
             var rect = cell.getBoundingClientRect();
             
-            var topLabel = document.createElement('div');
-            topLabel.className = 'causal-hover-top';
-            topLabel.id = 'causal-hover-top-el';
-            topLabel.textContent = 'Cause ' + causeEv.event + ': ' + causeEv.text;
-            document.body.appendChild(topLabel);
-            
-            var leftLabel = document.createElement('div');
-            leftLabel.className = 'causal-hover-left';
-            leftLabel.id = 'causal-hover-left-el';
-            leftLabel.textContent = 'Effect ' + effectEv.event + ': ' + effectEv.text;
-            document.body.appendChild(leftLabel);
-            
-            placeCausalHoverLabels(rect, topLabel, leftLabel);
+            showCausalHoverCard(rect, 'Event ' + causeEv.event, causeEv.text, 'Event ' + effectEv.event, effectEv.text);
             
             document.querySelectorAll('.causal-event-item').forEach(function(el) {
                 el.classList.remove('highlight-cause', 'highlight-effect');
@@ -8751,21 +8494,35 @@
 
         // ---- Hosted task controller: autosave, unsaved-changes guard, submit ----
         (function () {
+            // Partly AI-generated.
+            // There is no save button for raters: the (hidden) export button stays the
+            // "has unsaved changes" flag, and every change is saved about a second later.
             if (!HOSTED_PART) return;
             const SAVE_BTN_ID = HOSTED_PART === 'segment' ? 'export-story-events' : 'export-causal-matrix';
             const STATUS_ID = HOSTED_PART === 'segment' ? 'save-story-events-status' : 'save-causal-matrix-status';
+            const CHANGE_FN = HOSTED_PART === 'segment' ? 'enableExportStoryEvents' : 'enableExportCausalMatrix';
             let saving = false;
+            let lastErrorTime = 0;
+            // Counts change checks, so an edit made while a save is in flight is not
+            // marked as saved when that save finishes.
+            let changeSeq = 0;
+            const origChangeFn = window[CHANGE_FN];
+            window[CHANGE_FN] = function () { changeSeq++; return origChangeFn.apply(this, arguments); };
             function saveBtn() { return document.getElementById(SAVE_BTN_ID); }
             function hasUnsaved() { const b = saveBtn(); return !!(b && !b.disabled); }
             function setState(text, cls) {
                 const el = document.getElementById('hosted-save-state');
-                if (el) { el.textContent = text; el.className = 'hosted-save-state' + (cls ? ' ' + cls : ''); }
+                el.textContent = text;
+                el.className = 'hosted-save-state' + (cls ? ' ' + cls : '');
             }
             async function doSave(force) {
+                while (saving) await new Promise(function (r) { setTimeout(r, 100); });
                 const b = saveBtn();
-                if (!b || saving) return true;
+                if (!b) return true;
                 if (!force && b.disabled) return true;
                 saving = true;
+                const seqAtStart = changeSeq;
+                setState('Saving changes…', '');
                 b.disabled = false;  // the save functions skip when the button is disabled
                 try {
                     if (HOSTED_PART === 'segment') await saveStoryEvents('');
@@ -8773,53 +8530,24 @@
                 } finally { saving = false; }
                 const st = document.getElementById(STATUS_ID);
                 if (st && st.classList.contains('error')) {
+                    lastErrorTime = Date.now();
+                    b.disabled = false;
                     setState('Not saved: ' + st.textContent.replace(/^Error:\s*/, ''), 'error');
                     return false;
                 }
-                setState('All changes saved ' + new Date().toLocaleTimeString(), '');
+                if (changeSeq !== seqAtStart) b.disabled = false;  // edited during the save: save again
+                setState(hasUnsaved() ? 'Saving changes…' : 'All changes saved', '');
                 return true;
             }
             window.hostedSaveNow = doSave;
-            // Update the header as soon as any save finishes (button, autosave or submit),
-            // instead of relying only on the once-a-second check below, which can miss an
-            // edit and its save that both happen between two checks.
-            const SAVE_FN = HOSTED_PART === 'segment' ? 'saveStoryEvents' : 'saveCausalMatrix';
-            const origSave = window[SAVE_FN];
-            if (typeof origSave === 'function') {
-                window[SAVE_FN] = async function () {
-                    const r = await origSave.apply(this, arguments);
-                    const st = document.getElementById(STATUS_ID);
-                    if (st && st.classList.contains('error')) {
-                        setState('Not saved: ' + st.textContent.replace(/^Error:\s*/, ''), 'error');
-                    } else {
-                        setState('All changes saved ' + new Date().toLocaleTimeString(), '');
-                    }
-                    return r;
-                };
-            }
-            // Relabel the save buttons: they write to the server, not a local export.
-            const relabel = setInterval(function () {
-                const b = saveBtn();
-                if (b) { b.textContent = 'Save progress'; clearInterval(relabel); }
-            }, 200);
+            // Save shortly after each change; after a failed save, retry every 10 s.
             setInterval(function () {
-                if (hasUnsaved()) { setState('Unsaved changes…', 'unsaved'); doSave(false); }
-            }, 30000);
-            let wasUnsaved = false;
-            setInterval(function () {
-                const el = document.getElementById('hosted-save-state');
-                if (!el || saving) return;
-                const unsaved = hasUnsaved();
-                if (unsaved && !el.classList.contains('error')) setState('Unsaved changes…', 'unsaved');
-                else if (!unsaved && wasUnsaved) {
-                    // Saved through the "Save progress" button: confirm unless that save failed.
-                    const st = document.getElementById(STATUS_ID);
-                    if (!(st && st.classList.contains('error'))) setState('All changes saved ' + new Date().toLocaleTimeString(), '');
-                }
-                wasUnsaved = unsaved;
+                if (saving || !hasUnsaved()) return;
+                if (Date.now() - lastErrorTime < 10000) return;
+                doSave(false);
             }, 1000);
             window.addEventListener('beforeunload', function (e) {
-                if (hasUnsaved()) { e.preventDefault(); e.returnValue = ''; }
+                if (saving || hasUnsaved()) { e.preventDefault(); e.returnValue = ''; }
             });
             window.hostedSubmit = async function () {
                 const btn = document.getElementById('hosted-submit');
@@ -8829,7 +8557,6 @@
                     if (!confirm('Submit your causal ratings for this story? (' + n + ' rated pairs)')) return;
                 } else if (!confirm('Submit your segmentation for this story?')) return;
                 btn.disabled = true;
-                setState('Saving…', 'unsaved');
                 const ok = await doSave(true);
                 if (!ok) { btn.disabled = false; return; }
                 const res = await fetch('/api/task/' + encodeURIComponent(subjectId) + '/submit', { method: 'POST' });

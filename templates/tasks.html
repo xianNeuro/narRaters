@@ -19,7 +19,7 @@
         .hdr-actions { display: flex; align-items: center; gap: 8px; }
         .hdr-btn { color: var(--t1); text-decoration: none; background: var(--bg2); border: 1px solid var(--bdr);
                    border-radius: 6px; padding: 4px 12px; font: inherit; font-size: .9em; cursor: pointer; }
-        .hdr-btn:hover { border-color: var(--acc); color: var(--t0); }
+        .hdr-btn:hover { border-color: var(--t2); color: var(--t0); }
         /* the zoom script's floating buttons are replaced by the header's - / + */
         .page-zoom-controls { display: none !important; }
         main { max-width: 940px; margin: 0 auto; padding: 24px 16px 60px; }
@@ -47,10 +47,10 @@
 <header>
     <h1>DFRN story causal rating</h1>
     <div class="hdr-actions"><span class="muted">Signed in as <strong>{{ username }}</strong></span>
+        {% include '_version.html' %}
         <button type="button" class="hdr-btn" onclick="if(window.PageZoom)PageZoom.out()" title="Make the page smaller">-</button>
         <button type="button" class="hdr-btn" onclick="if(window.PageZoom)PageZoom.in()" title="Make the page bigger">+</button>
-        {% if require_auth %}<a class="hdr-btn" href="/logout">Log out</a>{% endif %}
-        <span class="muted" style="font-size:.85em">{{ narraters_version }}</span></div>
+        {% if require_auth %}<a class="hdr-btn" href="/logout">Log out</a>{% endif %}</div>
 </header>
 <main>
     <table>

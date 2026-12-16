@@ -4191,6 +4191,7 @@ def inject_template_globals():
         'require_auth': REQUIRE_AUTH,
         'task_mode': TASK_MODE,
         'narraters_version': narraters_version(),
+        'narraters_commit': installed_commit(),
         'narraters_repo_url': REPO_URL,
         'narraters_feedback_url': FEEDBACK_ISSUE_URL,
         'narraters_bug_url': BUG_ISSUE_URL,
@@ -9316,13 +9317,12 @@ def installed_commit():
 def narraters_version():
     """AI-generated.
 
-    Version shown in the page headers, e.g. 'v0.3.19+segcausal · 298d56c'. The
-    version string does not change between commits on the branch, so the commit
-    is what tells two installs apart.
+    Version shown in the page headers, e.g. 'v0.3.19+segcausal'. The headers show
+    the commit below it (templates/_version.html): the version string does not
+    change between commits on the branch, so the commit tells two installs apart.
     """
     from narraters import __version__
-    commit = installed_commit()
-    return f"v{__version__} · {commit}" if commit else f"v{__version__}"
+    return f"v{__version__}"
 
 
 @app.route('/api/admin/update', methods=['POST'])
